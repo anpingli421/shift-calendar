@@ -1,0 +1,25 @@
+{
+  "name": "倒班日历 · 免费全年排班",
+  "short_name": "倒班日历",
+  "description": "仿 Supershift 倒班日历，支持农历、每年法定节假日自动标识，免费导出全年 ICS / PDF / 高清长图 / Excel。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

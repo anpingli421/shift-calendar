@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="倒班日历" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <title>倒班日历 · 免费全年排班与导出</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 顶部栏 -->
+    <header class="top-bar" id="top-bar">
+      <div class="top-bar-left">
+        <button class="nav-arrow-btn" id="btn-prev-period" aria-label="上一周期" title="上一周期">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <h1 class="top-title" id="header-title">2026年12月</h1>
+        <button class="nav-arrow-btn" id="btn-next-period" aria-label="下一周期" title="下一周期">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <button class="today-pill" id="btn-today" title="回到今天">今天</button>
+      </div>
+
+      <div class="top-bar-right" id="calendar-header-actions">
+        <div class="header-pill-group">
+          <button class="pill-icon-btn" id="btn-quick-export" title="免费导出全年排班表">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span class="pill-btn-text">导出</span>
+          </button>
+          <div class="pill-divider"></div>
+          <button class="pill-icon-btn" id="btn-toggle-view" title="切换月视图 / 年视图">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8" y1="2" x2="8" y2="6"/>
+              <line x1="3" y1="10" x2="21" y2="10"/>
+              <circle cx="8" cy="14" r="1" fill="currentColor"/>
+              <circle cx="12" cy="14" r="1" fill="currentColor"/>
+              <circle cx="16" cy="14" r="1" fill="currentColor"/>
+              <circle cx="8" cy="18" r="1" fill="currentColor"/>
+              <circle cx="12" cy="18" r="1" fill="currentColor"/>
+              <circle cx="16" cy="18" r="1" fill="currentColor"/>
+            </svg>
+            <span class="pill-btn-text" id="view-toggle-label">年视图</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="main-content">
+      <!-- Tab 1: 日历 -->
+      <section class="tab-panel active" id="panel-calendar">
+        <!-- 图例与提示条 -->
+        <div class="calendar-legend-bar" id="calendar-legend-bar">
+          <div class="legend-items" id="legend-items"></div>
+          <div class="legend-right-hint" id="calendar-mode-hint">点击日期查看详情或备注</div>
+        </div>
+
+        <!-- 月视图 -->
+        <div class="month-view" id="month-view">
+          <div class="weekday-header">
+            <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span class="weekend">六</span><span class="weekend">日</span>
+          </div>
+          <div class="month-grid" id="month-grid"></div>
+        </div>
+
+        <!-- 年视图 -->
+        <div class="year-view hidden" id="year-view">
+          <div class="year-grid" id="year-grid"></div>
+          <div class="year-holiday-strip" id="year-holiday-strip"></div>
+        </div>
+
+        <!-- 浮动画笔按钮 (仅月视图显示) -->
+        <button class="fab-paint" id="btn-toggle-paint" title="快捷排班画笔模式">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+          </svg>
+        </button>
+
+        <!-- 画笔工具栏 -->
+        <div class="paint-dock hidden" id="paint-dock">
+          <div class="paint-dock-header">
+            <span class="paint-dock-title">画笔模式：选好班次后点击日历即可快速修改</span>
+            <button class="btn-done-paint" id="btn-done-paint">完成</button>
+          </div>
+          <div class="paint-palette" id="paint-palette"></div>
+        </div>
+      </section>
+
+      <!-- Tab 2: 报告 -->
+      <section class="tab-panel" id="panel-report">
+        <div class="section-header-row">
+          <div class="segmented-control" id="report-scope-switch">
+            <button class="seg-btn active" data-scope="year">全年统计</button>
+            <button class="seg-btn" data-scope="month">当月统计</button>
+          </div>
+          <div class="report-period-badge" id="report-period-label">2026 全年</div>
+        </div>
+
+        <div class="kpi-grid" id="report-kpi-grid"></div>
+
+        <div class="card">
+          <div class="card-title-row">
+            <h2 class="card-title">班次分布</h2>
+            <span class="card-subtitle" id="report-total-hours"></span>
+          </div>
+          <div class="breakdown-list" id="report-breakdown-list"></div>
+        </div>
+
+        <div class="card" id="monthly-chart-card">
+          <div class="card-title-row">
+            <h2 class="card-title">12个月上班天数趋势</h2>
+            <span class="card-subtitle">按班次堆叠</span>
+          </div>
+          <div class="bar-chart" id="monthly-bar-chart"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title-row">
+            <h2 class="card-title">法定节假日值班提醒</h2>
+            <span class="card-subtitle">方便核对节假日加班/三薪</span>
+          </div>
+          <div class="holiday-work-list" id="holiday-work-list"></div>
+        </div>
+      </section>
+
+      <!-- Tab 3: 班次与循环 -->
+      <section class="tab-panel" id="panel-shifts">
+        <div class="card">
+          <div class="card-title-row">
+            <h2 class="card-title">我的班次类型</h2>
+            <button class="btn-primary-sm" id="btn-add-shift">+ 新建班次</button>
+          </div>
+          <div class="shift-type-list" id="shift-type-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title-row">
+            <h2 class="card-title">自动倒班循环规则</h2>
+            <span class="badge-free">自动推算任意年份</span>
+          </div>
+          <p class="card-desc">只需设定一次循环序列和起始日期，系统就会自动生成 2026、2027 乃至任意年份的全年排班。</p>
+
+          <div class="form-row">
+            <label for="preset-select">快速套用模板</label>
+            <select id="preset-select" class="input-field">
+              <option value="panama28">当前 28 天倒班循环（2-2-3，已对齐您的 2026 排班）</option>
+              <option value="four_three">四班三倒（白 · 中 · 夜 · 休）</option>
+              <option value="three_two">三班两倒（白 · 夜 · 休 · 休）</option>
+              <option value="two_two">做二休二（白白休休夜夜休休）</option>
+              <option value="one_one">做一休一（白 · 休）</option>
+              <option value="standard">标准双休（周一至周五白班）</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <label for="cycle-anchor-date">循环第 1 天起始日期</label>
+            <input type="date" id="cycle-anchor-date" class="input-field" />
+          </div>
+
+          <div class="cycle-editor-header">
+            <span>循环序列（共 <strong id="cycle-length-num">28</strong> 天，点击色块可切换该天班次）</span>
+            <div class="cycle-editor-actions">
+              <button class="btn-ghost-sm" id="btn-cycle-add-day">+ 加一天</button>
+              <button class="btn-ghost-sm" id="btn-cycle-remove-day">- 减一天</button>
+            </div>
+          </div>
+
+          <div class="cycle-sequence-grid" id="cycle-sequence-grid"></div>
+
+          <div class="cycle-footer-actions">
+            <button class="btn-secondary-sm" id="btn-clear-overrides">清除所有手动临时修改</button>
+            <span class="override-count-hint" id="override-count-hint">当前无临时修改</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 4: 导出与更多 -->
+      <section class="tab-panel" id="panel-more">
+        <div class="export-hero">
+          <div class="export-hero-content">
+            <div class="export-hero-badge">全部免费 · 无需会员 · 本地生成</div>
+            <h2>全年排班表导出中心</h2>
+            <p>支持直接导入苹果/安卓系统日历、打印高清 PDF、保存高清长图发微信，以及导出 Excel 表格。</p>
+          </div>
+          <div class="export-year-picker">
+            <button class="year-step-btn" id="btn-export-year-prev" aria-label="上一年">‹</button>
+            <span class="export-year-display"><strong id="export-year-label">2026</strong> 年</span>
+            <button class="year-step-btn" id="btn-export-year-next" aria-label="下一年">›</button>
+          </div>
+        </div>
+
+        <div class="menu-section-title">全年排班导出（原 Pro 功能全免费）</div>
+        <div class="menu-group">
+          <div class="export-card-item">
+            <div class="export-card-main">
+              <div class="export-icon icon-blue">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              </div>
+              <div class="export-info">
+                <div class="export-title-line">
+                  <span>日历导出 (.ics)</span>
+                  <span class="badge-free">免费</span>
+                </div>
+                <p>一键导入 iPhone 苹果日历、华为/小米日历、Google 日历与 Outlook</p>
+              </div>
+              <button class="btn-export-action" id="btn-export-ics">导出 .ics</button>
+            </div>
+            <div class="export-options-row">
+              <label class="checkbox-label">
+                <input type="checkbox" id="opt-ics-holidays" checked />
+                <span>标注法定节假日（如 1.1 自动备注元旦）</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="opt-ics-timed" />
+                <span>按精确班次时间段（不勾选则为全天事件）</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="opt-ics-include-rest" />
+                <span>包含普通“休息”日程</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="export-card-item">
+            <div class="export-card-main">
+              <div class="export-icon icon-red">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              </div>
+              <div class="export-info">
+                <div class="export-title-line">
+                  <span>PDF 全年排班导出 / 打印</span>
+                  <span class="badge-free">免费</span>
+                </div>
+                <p>生成排版整齐的 A4 打印稿，可存为 PDF 或直接打印贴墙</p>
+              </div>
+              <button class="btn-export-action" id="btn-export-pdf">导出 PDF</button>
+            </div>
+            <div class="export-options-row">
+              <label class="radio-pill">
+                <input type="radio" name="pdf-layout" value="year" checked />
+                <span>全年一页总览</span>
+              </label>
+              <label class="radio-pill">
+                <input type="radio" name="pdf-layout" value="months" />
+                <span>12个月详表（含农历）</span>
+              </label>
+              <label class="checkbox-label">
+                <input type="checkbox" id="opt-pdf-dark" />
+                <span>保留暗黑底色</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="export-card-item">
+            <div class="export-card-main">
+              <div class="export-icon icon-amber">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              </div>
+              <div class="export-info">
+                <div class="export-title-line">
+                  <span>高清全年排班图 (.png)</span>
+                  <span class="badge-free">免费</span>
+                </div>
+                <p>生成 3 倍视网膜高清长图，存手机相册、设锁屏壁纸或微信分享给家人</p>
+              </div>
+              <button class="btn-export-action" id="btn-export-png">生成图片</button>
+            </div>
+            <div class="export-options-row">
+              <label class="radio-pill">
+                <input type="radio" name="png-theme" value="dark" checked />
+                <span>暗黑经典风格</span>
+              </label>
+              <label class="radio-pill">
+                <input type="radio" name="png-theme" value="light" />
+                <span>浅色清新风格</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="export-card-item">
+            <div class="export-card-main">
+              <div class="export-icon icon-green">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3h18v18H3z"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/></svg>
+              </div>
+              <div class="export-info">
+                <div class="export-title-line">
+                  <span>Excel / CSV 全年明细表 (.csv)</span>
+                  <span class="badge-free">免费</span>
+                </div>
+                <p>含日期、星期、农历、节假日、班次、工时与备注，Excel / WPS 直接打开</p>
+              </div>
+              <button class="btn-export-action" id="btn-export-csv">导出表格</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="menu-section-title">手机上安装使用（离线 App 体验）</div>
+        <div class="menu-group">
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">添加到手机主屏幕</div>
+              <div class="setting-sub">像原生 App 一样全屏运行，断网也能离线看排班</div>
+            </div>
+            <button class="btn-primary-sm hidden" id="btn-pwa-install">一键安装</button>
+            <span class="badge-free" id="pwa-status-badge">已支持 PWA 离线</span>
+          </div>
+          <div class="mobile-guide-box">
+            <div><strong>iPhone（Safari 浏览器）：</strong>点底部「分享 ⎋」→ 下滑选「添加到主屏幕」→ 点「添加」。</div>
+            <div><strong>安卓手机（Chrome / Edge / 系统浏览器）：</strong>点右上角「⋮ 菜单」→「添加到主屏幕 / 安装应用」。</div>
+            <div><strong>电脑与手机同 Wi-Fi 打开：</strong>手机浏览器访问本页地址，安装后即使关闭电脑也可长期离线打开。</div>
+          </div>
+        </div>
+
+        <div class="menu-section-title">日历显示与偏好</div>
+        <div class="menu-group">
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">深色外观</div>
+              <div class="setting-sub">切换暗黑模式与浅色模式</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggle-dark-mode" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">显示农历日期</div>
+              <div class="setting-sub">月视图中展示农历初一至三十</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggle-lunar" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">高亮法定节假日</div>
+              <div class="setting-sub">在年视图与月视图中标记中国法定节假日</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggle-holidays" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="menu-section-title">数据备份与恢复</div>
+        <div class="menu-group">
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">导出配置备份 (.json)</div>
+              <div class="setting-sub">备份所有班次、倒班规则、手动微调和备注</div>
+            </div>
+            <button class="btn-ghost-sm" id="btn-backup-json">下载备份</button>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">从备份文件恢复</div>
+              <div class="setting-sub">导入之前导出的 .json 配置文件</div>
+            </div>
+            <label class="btn-ghost-sm file-input-btn">
+              选择文件
+              <input type="file" id="input-restore-json" accept=".json" hidden />
+            </label>
+          </div>
+          <div class="setting-row">
+            <div>
+              <div class="setting-label">恢复初始默认排班</div>
+              <div class="setting-sub">重置为默认的 28 天 2-2-3 倒班配置</div>
+            </div>
+            <button class="btn-danger-sm" id="btn-reset-all">重置</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 底部悬浮玻璃导航栏 (仿 Supershift) -->
+    <nav class="bottom-nav" aria-label="主导航">
+      <button class="nav-item active" data-tab="calendar">
+        <span class="nav-icon-badge" id="nav-today-num">12</span>
+        <span class="nav-label">日历</span>
+      </button>
+      <button class="nav-item" data-tab="report">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+          <rect x="4" y="12" width="3.5" height="8" rx="1"/>
+          <rect x="10.25" y="5" width="3.5" height="15" rx="1"/>
+          <rect x="16.5" y="9" width="3.5" height="11" rx="1"/>
+        </svg>
+        <span class="nav-label">报告</span>
+      </button>
+      <button class="nav-item" data-tab="shifts">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="5" y="4" width="14" height="16" rx="2"/>
+          <line x1="9" y1="9" x2="15" y2="9"/>
+          <line x1="9" y1="13" x2="15" y2="13"/>
+          <line x1="9" y1="17" x2="12" y2="17"/>
+        </svg>
+        <span class="nav-label">班次</span>
+      </button>
+      <button class="nav-item" data-tab="more">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="6" rx="2"/>
+          <rect x="3" y="14" width="18" height="6" rx="2"/>
+          <circle cx="7" cy="7" r="1" fill="currentColor"/>
+          <circle cx="7" cy="17" r="1" fill="currentColor"/>
+        </svg>
+        <span class="nav-label">导出/更多</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 日期详情与备注弹窗 -->
+  <div class="modal-backdrop hidden" id="day-modal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <h3 id="day-modal-title">2026年12月12日</h3>
+          <p class="modal-sub" id="day-modal-sub">星期六 · 农历冬月初四</p>
+        </div>
+        <button class="modal-close" data-close="day-modal" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-holiday-banner hidden" id="day-modal-holiday-banner">
+          <span class="modal-holiday-pill" id="day-modal-holiday-pill">元旦</span>
+          <span id="day-modal-holiday-desc">法定节假日：元旦（已自动标识备注）</span>
+        </div>
+
+        <div class="modal-section-label">当日班次（点击可直接临时调整）</div>
+        <div class="modal-shift-choices" id="day-modal-shift-choices"></div>
+
+        <div class="modal-section-label" style="margin-top:16px;">当日备注（换班、加班或提醒）</div>
+        <textarea id="day-modal-note" class="input-field" rows="3" placeholder="例如：和同事换班、加班 2 小时、带体检报告…"></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-ghost-sm" id="btn-day-reset-cycle">恢复循环默认</button>
+        <button class="btn-primary-sm" id="btn-day-save">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新建/编辑班次弹窗 -->
+  <div class="modal-backdrop hidden" id="shift-modal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="shift-modal-title">编辑班次</h3>
+        <button class="modal-close" data-close="shift-modal" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="shift-edit-id" />
+        <div class="form-row">
+          <label for="shift-name">班次名称</label>
+          <input type="text" id="shift-name" class="input-field" placeholder="如：白班、夜班、中班、年假" maxlength="10" />
+        </div>
+        <div class="form-row-2">
+          <div class="form-row">
+            <label for="shift-short">简称（1-2字）</label>
+            <input type="text" id="shift-short" class="input-field" placeholder="如：白" maxlength="2" />
+          </div>
+          <div class="form-row">
+            <label for="shift-hours">工时（小时）</label>
+            <input type="number" id="shift-hours" class="input-field" min="0" max="24" step="0.5" value="12" />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-row">
+            <label for="shift-start">开始时间</label>
+            <input type="time" id="shift-start" class="input-field" value="08:00" />
+          </div>
+          <div class="form-row">
+            <label for="shift-end">结束时间</label>
+            <input type="time" id="shift-end" class="input-field" value="20:00" />
+          </div>
+        </div>
+        <div class="form-row">
+          <label>图标样式</label>
+          <div class="icon-picker" id="shift-icon-picker"></div>
+        </div>
+        <div class="form-row">
+          <label>标记颜色</label>
+          <div class="color-picker" id="shift-color-picker"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-danger-sm hidden" id="btn-shift-delete">删除班次</button>
+        <div style="flex:1"></div>
+        <button class="btn-ghost-sm" data-close="shift-modal">取消</button>
+        <button class="btn-primary-sm" id="btn-shift-save">保存班次</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PNG 图片预览与下载弹窗 -->
+  <div class="modal-backdrop hidden" id="png-preview-modal">
+    <div class="modal-sheet modal-sheet-lg">
+      <div class="modal-header">
+        <h3 id="png-preview-title">2026 年高清排班图预览</h3>
+        <button class="modal-close" data-close="png-preview-modal" aria-label="关闭">✕</button>
+      </div>
+      <div class="modal-body png-preview-body">
+        <img id="png-preview-img" alt="全年排班表高清预览" />
+      </div>
+      <div class="modal-footer">
+        <button class="btn-ghost-sm" data-close="png-preview-modal">关闭</button>
+        <button class="btn-primary-sm" id="btn-png-download">下载高清 PNG 图片</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 提示 Toast -->
+  <div class="toast hidden" id="toast"></div>
+
+  <!-- 仅用于打印 / PDF 导出的隐藏容器 -->
+  <div id="print-root" class="print-root"></div>
+
+  <script src="lunar.js"></script>
+  <script src="exporters.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
